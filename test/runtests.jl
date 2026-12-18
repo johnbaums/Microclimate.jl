@@ -10,6 +10,7 @@ using Microclimate, Test, SafeTestsets
 
 # Tests
 @safetestset "example constructors" begin include("example_constructors.jl") end
+@safetestset "reinit! warm cache" begin include("reinit_warm_cache.jl") end
 @safetestset "Monin-Obukhov stability" begin include("monin_obukhov_test.jl") end
 @safetestset "evaporation (dew/frost condensation clamp)" begin include("evaporation_test.jl") end
 @safetestset "canopy shortwave" begin include("canopy_shortwave_test.jl") end

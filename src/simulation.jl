@@ -324,13 +324,29 @@ end
 """
     reinit!(cache::MicroCache, inputs::MicroInputs)
 
-Swap the inputs on `cache.problem` while keeping the model and every
-pre-allocated array. The model is constant across runs, so dimensions are
-guaranteed to match — invalid input sizes will surface as a `BoundsError`
-or unit-mismatch on first access during `solve!`.
+Swap the inputs and reset the cache so `solve!(reinit!(cache, inputs))` matches
+`solve(MicroProblem(model, inputs))` bitwise.
+
+Threaded multi-pixel solvers (e.g. MicroclimateMapper) pool one `MicroCache`
+per worker and call `reinit!` between pixels. A partial swap (inputs only) left
+the next pixel inheriting the previous pixel's `site` on `ode_integrator.p`,
+SolarRadiation spectral scratch, adaptive ODE `dt`/`tstops`, and other buffer
+state — enough for ~0.1 K (typical) to multi-K soil-T run-to-run divergence
+under Julia threads.
+
+Implementation: rebuild via `init` and move the fresh fields onto `cache`.
+That is allocation-heavy relative to a pure in-place reset, but preserves the
+documented contract and is still cheap next to a multi-day solve. A tighter
+in-place reset can replace this once the residual scratch set is fully named.
 """
 function reinit!(cache::MicroCache, inputs::MicroInputs)
-    cache.problem = MicroProblem(cache.problem.days, cache.problem.time_mode, cache.problem.model, inputs)
+    fresh = init(MicroProblem(cache.problem.days, cache.problem.time_mode, cache.problem.model, inputs))
+    cache.problem = fresh.problem
+    cache.output = fresh.output
+    cache.state = fresh.state
+    cache.buffers = fresh.buffers
+    cache.forcing = fresh.forcing
+    cache.ode_integrator = fresh.ode_integrator
     return cache
 end
 

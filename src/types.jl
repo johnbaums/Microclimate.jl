@@ -271,9 +271,9 @@ Pre-allocated workspace for solving a `MicroProblem` without repeated allocation
 Created by `CommonSolve.init(problem::MicroProblem)` and solved in-place with
 `CommonSolve.solve!(cache::MicroCache)`.
 
-Use `reinit!(cache, new_inputs::MicroInputs)` to swap the input data while
-keeping the model and all pre-allocated arrays, then call `solve!(cache)`
-again.
+Use `reinit!(cache, new_inputs::MicroInputs)` to swap the input data and
+reset solver scratch so the next `solve!(cache)` matches a fresh `init`,
+then call `solve!(cache)` again.
 
 # Example
 ```julia
